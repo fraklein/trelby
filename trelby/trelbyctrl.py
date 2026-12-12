@@ -1278,7 +1278,11 @@ class MyCtrl(wx.Control):
         cs.mark = bool(ev.ShiftDown())
         scrollDirection = config.SCROLL_CENTER
 
-        if not ev.ControlDown() and not ev.AltDown() and util.isValidInputChar(kc):
+        # Accept all Unicode input characters (Greek, Cyrillic etc.), not just Latin-1.
+        # See trelby/trelby issues #89 and #99.
+        if not ev.ControlDown() and not ev.AltDown() and (
+            util.isValidInputChar(kc) or (kc >= 0x100 and kc <= 0x10FFFF)
+        ):
             # WX2.6-FIXME: we should probably use GetUnicodeKey() (dunno
             # how to get around the isValidInputChar test in the preceding
             # line, need to test what GetUnicodeKey() returns on

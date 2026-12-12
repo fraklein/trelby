@@ -870,7 +870,9 @@ class Key:
         # we don't want to handle ALT+a/ALT+A etc separately, so uppercase
         # input char combinations
         if (kc < 256) and (ctrl or alt):
-            kc = ord(upper(chr(kc)))
+            up = upper(chr(kc))
+            if len(up) == 1:
+                kc = ord(up)
 
         # even though the wxWidgets documentation clearly states that
         # CTRL+[A-Z] should be returned as keycodes 1-26, wxGTK2 2.6 does
