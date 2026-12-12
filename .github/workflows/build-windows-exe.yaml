@@ -61,7 +61,7 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install system dependencies (dev packages: wxPython is built from source on Linux)
+      - name: Install system dependencies (wxPython source build needs dev packages)
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
