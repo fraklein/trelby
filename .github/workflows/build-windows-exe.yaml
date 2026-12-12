@@ -68,10 +68,17 @@ jobs:
             libgtk-3-dev libjpeg-dev libpng-dev libtiff-dev \
             libsdl2-dev libnotify-dev freeglut3-dev xvfb ca-certificates
 
+      - name: Cache pip (keeps the built wxPython wheel between runs)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-linux-py3.11-wxpy-4.3.2-v1
+          restore-keys: pip-linux-py3.11-wxpy-
+
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install pyinstaller==6.10.0 wxPython reportlab lxml pillow
+          python -m pip install pyinstaller==6.10.0 wxPython==4.3.2 reportlab lxml pillow
 
       - name: Build trelby binary
         run: |
