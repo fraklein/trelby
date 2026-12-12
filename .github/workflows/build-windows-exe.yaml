@@ -48,13 +48,14 @@ jobs:
       - name: Package artifact
         shell: pwsh
         run: |
-          Compress-Archive -Path dist\trelby\* -DestinationPath "trelby-windows-exe.zip" -Force
+          $VERSION = "2.4.16.2-theatris-" + (Get-Date -AsUTC -Format "yyyy.MM.dd")
+          Compress-Archive -Path dist\trelby\* -DestinationPath "trelby-windows-exe-$VERSION.zip" -Force
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: trelby-windows-exe
-          path: trelby-windows-exe.zip
+          path: trelby-windows-exe-*.zip
           if-no-files-found: error
 
   build-linux-appimage:
@@ -108,7 +109,7 @@ jobs:
         run: |
           set -eux
           ARCH=x86_64
-          SHA7=${GITHUB_SHA:0:7}
+          VERSION="2.4.16.2-theatris-$(date -u +%Y.%m.%d)"
           mkdir -p AppDir/usr/bin AppDir/usr/share/applications AppDir/usr/share/icons/hicolor/256x256/apps
           cp -r dist/trelby/* AppDir/usr/bin/
           cp trelby/resources/icon256.png AppDir/usr/share/icons/hicolor/256x256/apps/trelby.png
@@ -134,7 +135,7 @@ jobs:
           chmod +x AppDir/AppRun
           wget -q https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -O /tmp/appimagetool
           chmod +x /tmp/appimagetool
-          /tmp/appimagetool --appimage-extract-and-run AppDir "Trelby-${SHA7}-x86_64.AppImage"
+          /tmp/appimagetool --appimage-extract-and-run AppDir "Trelby-${VERSION}-x86_64.AppImage"
           ls -la Trelby-*.AppImage
 
       - name: Upload artifact
@@ -160,13 +161,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="build-${GITHUB_SHA:0:7}"
+          VERSION="2.4.16.2-theatris-$(date -u +%Y.%m.%d)"
+          TAG="v$VERSION"
           chmod +x assets/*.AppImage || true
           gh release create "$TAG" assets/* \
-            --title "Trelby build ${GITHUB_SHA:0:7} (Unicode/umlaut fixes)" \
+            --title "Trelby $VERSION (Unicode/umlaut fixes)" \
             --notes "Automated build incl. fixes for trelby/trelby#89 and #99 (Unicode input).
 
           Contains:
           - Trelby-*-x86_64.AppImage: Linux, single file, desktop integration via AppImageLauncher or menu entry.
           - trelby-windows-exe.zip: Windows, unpack and run trelby.exe." \
-            --repo "$GITHUB_REPOSITORY"
+            --repo "$GITHUB_REPOSITORY" \
+            || gh release upload "$TAG" assets/* --clobber --repo "$GITHUB_REPOSITORY"
