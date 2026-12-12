@@ -796,7 +796,13 @@ class MyCtrl(wx.Control):
         if wx.TheClipboard.Open():
             wx.TheClipboard.UsePrimarySelection(False)
 
-            df = wx.DataFormat(wx.DF_TEXT)
+            # use the Unicode clipboard format so non-Latin text (Greek,
+            # Cyrillic, ...)) can be pasted; fall back to the legacy
+            # text format. See trelby/trelby#99.
+            df = wx.DataFormat(wx.DF_UNICODETEXT)
+
+            if not wx.TheClipboard.IsSupported(df):
+                df = wx.DataFormat(wx.DF_TEXT)
 
             if wx.TheClipboard.IsSupported(df):
                 data = wx.TextDataObject()
