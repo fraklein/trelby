@@ -116,6 +116,9 @@ jobs:
           Categories=Office;TextEditor;
           MimeType=application/x-trelby;
           EOT
+          # appimagetool expects the desktop file and icon in the AppDir root
+          cp AppDir/usr/share/applications/trelby.desktop AppDir/trelby.desktop
+          cp trelby/resources/icon256.png AppDir/trelby.png
           cat > AppDir/AppRun <<EOT
           #!/bin/sh
           HERE=\$(dirname \$(readlink -f \$0))
