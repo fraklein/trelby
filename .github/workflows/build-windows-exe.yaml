@@ -3,7 +3,14 @@ name: Build Trelby (Windows EXE + Linux AppImage)
 on:
   push:
     branches: [master]
+  pull_request:
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Release mit AppImage + EXE erstellen'
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: write
@@ -138,6 +145,8 @@ jobs:
           if-no-files-found: error
 
   release:
+    # nur bei manuellem Lauf mit gesetzter Checkbox, nicht bei jedem Push
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_release == true
     needs: [build-windows-exe, build-linux-appimage]
     runs-on: ubuntu-latest
     steps:
