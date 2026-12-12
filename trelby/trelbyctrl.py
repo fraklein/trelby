@@ -1272,16 +1272,21 @@ class MyCtrl(wx.Control):
         pass
 
     def OnKeyChar(self, ev):
-        kc = ev.GetUnicodeKey()
+        # fix for non-Unicode key events (e.g. arrow keys): fall back to
+        # GetKeyCode so cursor keys etc. keep working (trelby/trelby#105)
+        uk = ev.GetUnicodeKey()
+        kc = uk if uk != 0 else ev.GetKeyCode()
 
         cs = screenplay.CommandState()
         cs.mark = bool(ev.ShiftDown())
         scrollDirection = config.SCROLL_CENTER
 
-        # Accept all Unicode input characters (Greek, Cyrillic etc.), not just Latin-1.
-        # See trelby/trelby issues #89 and #99.
+        # Accept all Unicode input characters (Greek, Cyrillic etc.), not
+        # just Latin-1, but only when the event actually carries a Unicode
+        # character (uk != 0), so special keys are not mistyped. See
+        # trelby/trelby issues #89, #99 and PR #105.
         if not ev.ControlDown() and not ev.AltDown() and (
-            util.isValidInputChar(kc) or (kc >= 0x100 and kc <= 0x10FFFF)
+            util.isValidInputChar(kc) or (uk != 0 and 0x100 <= uk <= 0x10FFFF)
         ):
             # WX2.6-FIXME: we should probably use GetUnicodeKey() (dunno
             # how to get around the isValidInputChar test in the preceding
