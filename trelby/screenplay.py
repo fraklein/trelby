@@ -3152,7 +3152,10 @@ Generated with <a href="http://www.trelby.org">Trelby</a>.</p>
 
         kc = ord(char)
 
-        if not util.isValidInputChar(kc):
+        # accept any Unicode input character OnKeyChar already let through
+        # (see trelby/trelby issues #89, #99); Latin-1 is handled by
+        # isValidInputChar
+        if not (util.isValidInputChar(kc) or (0x100 <= kc <= 0x10FFFF)):
             return
 
         isSpace = char == " "
