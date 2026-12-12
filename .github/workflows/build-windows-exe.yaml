@@ -1,4 +1,4 @@
-name: Build Windows EXE
+name: Build Trelby (Windows EXE + Linux AppImage)
 
 on:
   push:
@@ -11,7 +11,6 @@ permissions:
 jobs:
   build-windows-exe:
     runs-on: windows-latest
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -51,10 +50,104 @@ jobs:
           path: trelby-windows-exe.zip
           if-no-files-found: error
 
-      - name: Create GitHub release with EXE
-        shell: pwsh
+  build-linux-appimage:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libgtk-3-0 libgstreamer1.0-0 libgstreamer-plugins-base1.0-0 \
+            libsdl2-2.0-0 xvfb ca-certificates
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pyinstaller==6.10.0 wxPython reportlab lxml pillow
+
+      - name: Build trelby binary
+        run: |
+          python -m PyInstaller \
+            --noconfirm \
+            --clean \
+            --windowed \
+            --name trelby \
+            --add-data "trelby/resources:trelby/resources" \
+            --add-data "trelby:trelby" \
+            trelby.py
+
+      - name: Smoke test (GUI must start and survive 10s under Xvfb)
+        run: |
+          set -e
+          timeout 10 xvfb-run -a dist/trelby/trelby || test ${PIPESTATUS[0]:-$?} -eq 124
+          echo "Smoke test OK"
+
+      - name: Build AppImage
+        run: |
+          set -eux
+          ARCH=x86_64
+          SHA7=${GITHUB_SHA:0:7}
+          mkdir -p AppDir/usr/bin AppDir/usr/share/applications AppDir/usr/share/icons/hicolor/256x256/apps
+          cp -r dist/trelby/* AppDir/usr/bin/
+          cp trelby/resources/icon256.png AppDir/usr/share/icons/hicolor/256x256/apps/trelby.png
+          cat > AppDir/usr/share/applications/trelby.desktop <<EOT
+          [Desktop Entry]
+          Type=Application
+          Name=Trelby
+          Comment=Screenplay editor (Unicode/umlaut fixed build)
+          Exec=trelby %F
+          Icon=trelby
+          Terminal=false
+          Categories=Office;TextEditor;
+          MimeType=application/x-trelby;
+          EOT
+          cat > AppDir/AppRun <<EOT
+          #!/bin/sh
+          HERE=\$(dirname \$(readlink -f \$0))
+          exec \$HERE/usr/bin/trelby \$@
+          EOT
+          chmod +x AppDir/AppRun
+          wget -q https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -O /tmp/appimagetool
+          chmod +x /tmp/appimagetool
+          /tmp/appimagetool --appimage-extract-and-run AppDir "Trelby-${SHA7}-x86_64.AppImage"
+          ls -la Trelby-*.AppImage
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: trelby-linux-appimage
+          path: Trelby-*-x86_64.AppImage
+          if-no-files-found: error
+
+  release:
+    needs: [build-windows-exe, build-linux-appimage]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+          path: assets
+
+      - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = "win-build-" + "${{ github.sha }}".Substring(0,7)
-          gh release create $tag "trelby-windows-exe.zip" --title "Trelby Windows build (Unicode/umlaut fixes)" --notes "Automated Windows build incl. fixes for issues #89 and #99 (Unicode input)." --repo "$env:GITHUB_REPOSITORY"
+          TAG="build-${GITHUB_SHA:0:7}"
+          chmod +x assets/*.AppImage || true
+          gh release create "$TAG" assets/* \
+            --title "Trelby build ${GITHUB_SHA:0:7} (Unicode/umlaut fixes)" \
+            --notes "Automated build incl. fixes for trelby/trelby#89 and #99 (Unicode input).
+
+          Contains:
+          - Trelby-*-x86_64.AppImage: Linux, single file, desktop integration via AppImageLauncher or menu entry.
+          - trelby-windows-exe.zip: Windows, unpack and run trelby.exe." \
+            --repo "$GITHUB_REPOSITORY"
