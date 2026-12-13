@@ -20,10 +20,10 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.11"
 
@@ -52,7 +52,7 @@ jobs:
           Compress-Archive -Path dist\trelby\* -DestinationPath "trelby-windows-exe-$VERSION.zip" -Force
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: trelby-windows-exe
           path: trelby-windows-exe-*.zip
@@ -62,10 +62,10 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.11"
 
@@ -74,10 +74,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             libgtk-3-dev libjpeg-dev libpng-dev libtiff-dev \
-            libsdl2-dev libnotify-dev freeglut3-dev xvfb ca-certificates
+            libsdl2-dev libnotify-dev freeglut3-dev xvfb appstream ca-certificates
 
       - name: Cache pip (keeps the built wxPython wheel between runs)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/pip
           key: pip-linux-py3.11-wxpy-4.3.2-v1
@@ -124,6 +124,21 @@ jobs:
           Categories=Office;TextEditor;
           MimeType=application/x-trelby;
           EOT
+          # AppStream metadata so the AppImage is discoverable in software stores
+          mkdir -p AppDir/usr/share/metainfo
+          cat > AppDir/usr/share/metainfo/org.trelby.Trelby.appdata.xml <<'EOT'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <component type="desktop-application">
+            <id>org.trelby.Trelby</id>
+            <name>Trelby</name>
+            <summary>Screenplay editor (THEAtris build with Unicode fixes)</summary>
+            <metadata_license>CC0-1.0</metadata_license>
+            <project_license>GPL-2.0-or-later</project_license>
+            <description><p>Free screenplay editor. This build includes Unicode input fixes and automated AppImage packaging.</p></description>
+            <launchable type="desktop-id">trelby.desktop</launchable>
+          </component>
+          EOT
+
           # appimagetool expects the desktop file and icon in the AppDir root
           cp AppDir/usr/share/applications/trelby.desktop AppDir/trelby.desktop
           cp trelby/resources/icon256.png AppDir/trelby.png
@@ -139,7 +154,7 @@ jobs:
           ls -la Trelby-*.AppImage
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: trelby-linux-appimage
           path: Trelby-*-x86_64.AppImage
@@ -152,7 +167,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Download all artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           merge-multiple: true
           path: assets
