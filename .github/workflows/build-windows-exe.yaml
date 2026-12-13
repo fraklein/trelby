@@ -113,7 +113,7 @@ jobs:
           mkdir -p AppDir/usr/bin AppDir/usr/share/applications AppDir/usr/share/icons/hicolor/256x256/apps
           cp -r dist/trelby/* AppDir/usr/bin/
           cp trelby/resources/icon256.png AppDir/usr/share/icons/hicolor/256x256/apps/trelby.png
-          cat > AppDir/usr/share/applications/trelby.desktop <<EOT
+          cat > AppDir/usr/share/applications/org.trelby.Trelby.desktop <<EOT
           [Desktop Entry]
           Type=Application
           Name=Trelby
@@ -126,7 +126,7 @@ jobs:
           EOT
           # AppStream metadata so the AppImage is discoverable in software stores
           mkdir -p AppDir/usr/share/metainfo
-          cat > AppDir/usr/share/metainfo/trelby.appdata.xml <<'EOT'
+          cat > AppDir/usr/share/metainfo/org.trelby.Trelby.appdata.xml <<'EOT'
           <?xml version="1.0" encoding="UTF-8"?>
           <component type="desktop-application">
             <id>org.trelby.Trelby</id>
@@ -135,12 +135,13 @@ jobs:
             <metadata_license>CC0-1.0</metadata_license>
             <project_license>GPL-2.0-or-later</project_license>
             <description><p>Free screenplay editor. This build includes Unicode input fixes and automated AppImage packaging.</p></description>
-            <launchable type="desktop-id">trelby.desktop</launchable>
+            <launchable type="desktop-id">org.trelby.Trelby.desktop</launchable>
+            <content_rating type="oars-1.1" />
           </component>
           EOT
 
           # appimagetool expects the desktop file and icon in the AppDir root
-          cp AppDir/usr/share/applications/trelby.desktop AppDir/trelby.desktop
+          cp AppDir/usr/share/applications/org.trelby.Trelby.desktop AppDir/org.trelby.Trelby.desktop
           cp trelby/resources/icon256.png AppDir/trelby.png
           cat > AppDir/AppRun <<EOT
           #!/bin/sh
